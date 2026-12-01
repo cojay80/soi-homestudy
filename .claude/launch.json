@@ -4,7 +4,7 @@
     {
       "name": "soi-homestudy",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["server.cjs"],
+      "runtimeArgs": ["dev-server.cjs"],
       "port": 10000
     }
   ]

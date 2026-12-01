@@ -1,4 +1,4 @@
-// server.cjs — 로컬 개발용 서버 (CommonJS)
+// dev-server.cjs — 로컬 개발용 서버 (CommonJS)
 // - 정적파일 정확히 서빙 → "<" 에러 차단
 // - /api/problems: 구글시트 TSV 프록시
 // - /api/data/:user: 학습데이터 저장/조회 (Vercel Redis 통합과 동일한 REST API 사용)

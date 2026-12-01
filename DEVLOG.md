@@ -138,3 +138,8 @@
 ### 그 이전 (추정)
 - v2 업그레이드 패키지(시트 로더, 뽑기/확률 시스템, 상점, 기록) 적용 완료로 보임
   (`README-UPGRADE.md`, `GIT-COMMANDS.txt`, `scripts/patch-injector.*` 참고)
+
+## 2026-12-01 — Vercel 배포 깨짐 수정
+- 증상: 운영 사이트에서 이미지·play.html·header.html·sw.js가 모두 index.html로 응답 → 화면 뒤죽박죽.
+- 원인: Vercel이 루트의 `server.cjs` + express 의존성을 보고 프로젝트를 **Express 앱**으로 자동 감지(`X-Powered-By: Express`). 함수 번들에는 코드가 직접 참조한 js/css/index.html만 들어가고 나머지는 SPA 폴백으로 index.html이 나감.
+- 수정: `server.cjs` → `dev-server.cjs`로 이름 변경(로컬 전용, `npm start`/launch.json 갱신), `vercel.json`에 `"framework": null` 명시 → 정적 파일 + `api/` 서버리스 함수로 배포.
