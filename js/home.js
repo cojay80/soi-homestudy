@@ -1,232 +1,166 @@
-// js/home.js — 홈(빠른 시작/오늘 진행/복습 버튼) 최종본(v3)
+// js/home.js — 아이용 홈 (인사/미션/놀이 타일/문제집/스티커 도감)
 (function () {
   'use strict';
 
   const $ = (id) => document.getElementById(id);
-  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const K = () => window.Kid;
 
-  function getLSJSON(key, def) {
-    try {
-      const s = localStorage.getItem(key);
-      return s == null ? def : JSON.parse(s);
-    } catch {
-      return def;
-    }
-  }
-
-  function todayStr(dt = new Date()) {
-    const y = dt.getFullYear();
-    const m = String(dt.getMonth() + 1).padStart(2, '0');
-    const d = String(dt.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
-  }
-
-  function parseScore(s) {
-    const m = String(s || '').match(/(\d+)\s*\/\s*(\d+)/);
-    return m ? { correct: +m[1], total: +m[2] } : { correct: 0, total: 0 };
-  }
-
-  function safeInt(v, def = 0) {
-    const n = parseInt(v, 10);
-    return Number.isFinite(n) ? n : def;
-  }
-
-  // 메시지 표시 함수
   function showMessage(text, type = 'info') {
-    const msgEl = $('home-msg');
-    if (!msgEl) return;
-    msgEl.textContent = text;
-    msgEl.className = `message-area ${type}`;
-    setTimeout(() => {
-      if (msgEl.textContent === text) {
-        msgEl.textContent = '';
-        msgEl.className = 'message-area';
+    const el = $('home-msg');
+    if (!el) return;
+    el.textContent = text;
+    el.className = `kmsg ${type}`;
+    setTimeout(() => { if (el.textContent === text) { el.textContent = ''; el.className = 'kmsg'; } }, 3000);
+  }
+
+  // ---------- 인사 / 요약 ----------
+  function renderHero() {
+    const k = K();
+    $('user-display-name').textContent = k.displayName();
+    $('hero-greet').textContent = `${k.greeting()} 👋`;
+    $('streak').textContent = k.streak();
+    $('total-points').textContent = k.points().toLocaleString();
+    $('today-correct').textContent = k.today().correct;
+    const s = k.streak();
+    const lines = s >= 3 ? [`${s}일 연속이야! 대단해 🔥`, '오늘도 불꽃 이어가자!'] : ['오늘 미션 같이 하자!', '구구단 한 판 어때?', '받아쓰기 들어볼래? 🔊', '스티커 모으러 가자!'];
+    $('hero-bubble').textContent = k.pick(lines);
+  }
+
+  // ---------- 미션 ----------
+  function renderMissions() {
+    const k = K();
+    const m = k.missions();
+    $('mission-bonus').textContent = k.MISSION_BONUS;
+    $('mission-list').innerHTML = m.list.map((x) => `
+      <li class="${x.done ? 'done' : ''}">
+        <span class="m-icon">${x.done ? '✔️' : x.icon}</span>
+        <span class="m-text">${x.text}</span>
+        <span class="m-bar"><i style="width:${(x.now / x.goal) * 100}%"></i></span>
+        <span class="m-count">${x.now}/${x.goal}</span>
+      </li>`).join('');
+    $('mission-claim').hidden = !(m.allDone && !m.claimed);
+    $('mission-done').hidden = !m.claimed;
+  }
+
+  function initMissionClaim() {
+    $('mission-claim').addEventListener('click', () => {
+      const k = K();
+      if (k.claimMission()) {
+        k.sfx.win();
+        k.confetti(100);
+        renderMissions();
+        renderHero();
+        setTimeout(() => k.showStickerPopup(k.checkStickers()), 900);
       }
-    }, 3000);
-  }
-
-  // 애니메이션 초기화
-  function initAnimations() {
-    // Stat pills pop animation
-    const popItems = $$('.stat-pill, .drawer-item');
-    popItems.forEach((el, i) => {
-      el.style.opacity = '0';
-      el.style.transform = 'translateY(20px)';
-      setTimeout(() => {
-        el.style.transition = 'all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1)';
-        el.style.opacity = '1';
-        el.style.transform = 'translateY(0)';
-      }, i * 100);
     });
-
-    if (window.initAnimations) {
-      window.initAnimations();
-    }
   }
 
+  // ---------- 놀이 타일 ----------
+  function renderGames() {
+    const k = K();
+    $('home-games').innerHTML = window.GAME_ORDER.map((id) => {
+      const g = window.GAMES[id];
+      const s = k.bestStars(id);
+      return `<a class="game-tile" style="--c:${g.color}" href="play.html?game=${id}">
+        <span class="gt-icon">${g.icon}</span>
+        <span class="gt-title">${g.title}</span>
+        <span class="gt-desc">${g.desc}</span>
+        <span class="stars sm">${[1, 2, 3].map((i) => `<i class="${i <= s ? 'on' : ''}">★</i>`).join('')}</span>
+      </a>`;
+    }).join('');
+  }
+
+  // ---------- 스티커 도감 ----------
+  function renderStickers() {
+    const list = K().stickers();
+    $('sticker-count').textContent = list.filter((s) => s.got).length;
+    $('sticker-total').textContent = list.length;
+    $('sticker-grid').innerHTML = list.map((s) => `
+      <div class="sticker ${s.got ? 'got' : ''}" title="${s.desc}">
+        <span class="st-emoji">${s.got ? s.emoji : '?'}</span>
+        <span class="st-name">${s.got ? s.name : '???'}</span>
+        <span class="st-desc">${s.desc}</span>
+      </div>`).join('');
+  }
+
+  // ---------- 문제집(구글시트) 빠른 시작 ----------
   async function initQuickStart() {
     const gSel = $('sel-grade');
     const sSel = $('sel-subject');
-    const cnt = $('sel-count');
-    const tmr = $('sel-timer');
-
-    if (!gSel || !sSel) return;
-
     try {
-      if (!window.API || !window.API.problems) throw new Error('API ready check failed');
       const text = await window.API.problems();
-      const raw = String(text).replace(/\r\n/g, '\n').replace(/\r/g, '\n');
-      const lines = raw.split('\n').filter(l => l.trim().length > 0);
-
-      if (lines.length > 0) {
+      const lines = String(text).replace(/\r\n?/g, '\n').split('\n').filter((l) => l.trim());
+      if (lines.length) {
         const head = lines[0];
         const delim = (head.match(/\t/g) || []).length >= (head.match(/,/g) || []).length ? '\t' : ',';
-        const H = head.split(delim).map(h => h.trim());
-        const norm = s => (s || '').toLowerCase().replace(/\s+/g, ' ').trim();
-        const gi = H.findIndex(h => ['학년', 'grade'].includes(norm(h)));
-        const si = H.findIndex(h => ['과목', 'subject'].includes(norm(h)));
-
+        const H = head.split(delim).map((h) => h.trim().toLowerCase());
+        const gi = H.findIndex((h) => ['학년', 'grade'].includes(h));
+        const si = H.findIndex((h) => ['과목', 'subject'].includes(h));
         if (gi >= 0 && si >= 0) {
-          const grades = new Set();
-          const subjectsByGrade = new Map();
-
-          for (let i = 1; i < lines.length; i++) {
-            const cols = lines[i].split(delim);
-            const g = (cols[gi] || '').trim();
-            const s = (cols[si] || '').trim();
-            if (!g || !s) continue;
-            grades.add(g);
-            if (!subjectsByGrade.has(g)) subjectsByGrade.set(g, new Set());
-            subjectsByGrade.get(g).add(s);
-          }
-
-          const gradeList = [...grades].sort((a, b) => a.localeCompare(b, 'ko'));
-          gSel.innerHTML = ['<option value="">학년 선택</option>']
-            .concat(gradeList.map(g => `<option value="${g}">${g}</option>`)).join('');
-
-          const fillSubjects = (grade) => {
-            const subs = subjectsByGrade.get(grade) ? [...subjectsByGrade.get(grade)] : [];
-            subs.sort((a, b) => a.localeCompare(b, 'ko'));
-            sSel.innerHTML = ['<option value="">과목 선택</option>']
-              .concat(subs.map(s => `<option value="${s}">${s}</option>`)).join('');
+          const byGrade = new Map();
+          lines.slice(1).forEach((l) => {
+            const c = l.split(delim);
+            const g = (c[gi] || '').trim(), s = (c[si] || '').trim();
+            if (!g || !s) return;
+            if (!byGrade.has(g)) byGrade.set(g, new Set());
+            byGrade.get(g).add(s);
+          });
+          const grades = [...byGrade.keys()].sort((a, b) => a.localeCompare(b, 'ko'));
+          gSel.innerHTML = '<option value="">학년 선택</option>' + grades.map((g) => `<option>${g}</option>`).join('');
+          const fill = (g) => {
+            const subs = [...(byGrade.get(g) || [])].sort((a, b) => a.localeCompare(b, 'ko'));
+            sSel.innerHTML = '<option value="">과목 선택</option>' + subs.map((s) => `<option>${s}</option>`).join('');
           };
-
-          gSel.addEventListener('change', () => {
-            fillSubjects(gSel.value);
-            localStorage.setItem('selectedGrade', gSel.value || '');
-            localStorage.setItem('selectedSubject', '');
-          });
-
-          sSel.addEventListener('change', () => {
-            localStorage.setItem('selectedSubject', sSel.value || '');
-          });
-
-          // 복원
-          const prevG = localStorage.getItem('selectedGrade') || '';
-          const prevS = localStorage.getItem('selectedSubject') || '';
-          if (prevG && gradeList.includes(prevG)) {
-            gSel.value = prevG;
-            fillSubjects(prevG);
-            if (prevS) sSel.value = prevS;
+          gSel.addEventListener('change', () => { fill(gSel.value); localStorage.setItem('selectedGrade', gSel.value); localStorage.setItem('selectedSubject', ''); });
+          sSel.addEventListener('change', () => localStorage.setItem('selectedSubject', sSel.value));
+          const pg = localStorage.getItem('selectedGrade') || (grades.includes('초2') ? '초2' : '');
+          if (pg && grades.includes(pg)) {
+            gSel.value = pg; fill(pg);
+            const ps = localStorage.getItem('selectedSubject');
+            if (ps) sSel.value = ps;
           }
         }
       }
     } catch (e) {
-      console.error('[home] Init error:', e);
-      showMessage('데이터를 불러오지 못했습니다.', 'error');
+      console.error('[home] 문제집 불러오기 실패:', e);
+      showMessage('문제집을 불러오지 못했어요. 놀이학습은 바로 할 수 있어요!', 'error');
     }
 
-    const btnStart = $('btn-start');
-    if (btnStart) {
-      btnStart.addEventListener('click', () => {
-        const grade = gSel.value;
-        const subject = sSel.value;
-        if (!grade || !subject) {
-          showMessage('학년과 과목을 선택해 주세요.', 'warning');
-          return;
-        }
-        localStorage.setItem('selectedGrade', grade);
-        localStorage.setItem('selectedSubject', subject);
-        localStorage.setItem('selectedCount', cnt ? cnt.value : '10');
-        localStorage.setItem('selectedTimer', tmr ? tmr.value : '0');
-        localStorage.removeItem('isReviewMode');
-        location.href = 'quiz.html';
-      });
-    }
-
-    const btnReview = $('btn-review');
-    if (btnReview) {
-      btnReview.addEventListener('click', () => {
-        const u = localStorage.getItem('currentUser') || 'soi';
-        const sd = getLSJSON('studyData', {});
-        const wrongs = (sd[u] && sd[u].incorrect) || [];
-        if (!wrongs.length) {
-          showMessage('복습할 오답이 없습니다.', 'info');
-          return;
-        }
-        localStorage.setItem('isReviewMode', 'true');
-        location.href = 'quiz.html';
-      });
-    }
-  }
-
-  function renderStats() {
-    const user = localStorage.getItem('currentUser') || 'soi';
-    const studyData = getLSJSON('studyData', {});
-    const userData = studyData[user] || {};
-    const today = todayStr();
-    const recs = userData.records || [];
-
-    let tTotal = 0, tCorrect = 0;
-    recs.forEach(r => {
-      if (r.date === today) {
-        const s = parseScore(r.score);
-        tTotal += s.total;
-        tCorrect += s.correct;
-      }
+    $('btn-start').addEventListener('click', () => {
+      if (!gSel.value || !sSel.value) return showMessage('학년과 과목을 골라 주세요.', 'warning');
+      localStorage.setItem('selectedGrade', gSel.value);
+      localStorage.setItem('selectedSubject', sSel.value);
+      localStorage.setItem('selectedCount', '10');
+      localStorage.setItem('selectedTimer', '0');
+      localStorage.removeItem('isReviewMode');
+      location.href = 'quiz.html';
     });
 
-    if ($('today-total')) $('today-total').textContent = tTotal;
-    if ($('today-correct')) $('today-correct').textContent = tCorrect;
+    $('btn-review').addEventListener('click', () => {
+      const u = localStorage.getItem('currentUser') || 'soi';
+      let sd = {};
+      try { sd = JSON.parse(localStorage.getItem('studyData') || '{}'); } catch {}
+      const wrongs = (sd[u] && sd[u].incorrect) || [];
+      if (!wrongs.length) return showMessage('복습할 오답이 없어요. 최고야! 🎉', 'info');
+      localStorage.setItem('isReviewMode', 'true');
+      localStorage.setItem('reviewProblems', JSON.stringify(wrongs));
+      location.href = 'quiz.html';
+    });
+  }
 
-    const pts = userData.totalPoints || localStorage.getItem('soi:points') || '0';
-    if ($('total-points')) $('total-points').textContent = Number(pts).toLocaleString();
-
-    // Progress
-    const goal = safeInt(localStorage.getItem('dailyGoal') || '10', 10);
-    const progress = Math.min(100, (tTotal / goal) * 100);
-    if ($('today-progress')) $('today-progress').textContent = Math.round(progress) + '%';
-    if ($('goal-progress')) $('goal-progress').textContent = `${tTotal}/${goal}`;
-
-    const circle = $('progress-circle');
-    if (circle) {
-      const radius = 45;
-      const circumference = 2 * Math.PI * radius;
-      circle.style.strokeDasharray = circumference;
-      circle.style.strokeDashoffset = circumference * (1 - progress / 100);
-    }
-
-    // Recent
-    const elRecent = $('recent-session');
-    if (elRecent) {
-      if (recs.length > 0) {
-        const last = recs[recs.length - 1];
-        elRecent.textContent = `${last.grade} ${last.subject}`;
-      } else {
-        elRecent.textContent = '아직 기록이 없어요';
-      }
-    }
-
-    // Display Name
-    const displayName = $('user-display-name');
-    if (displayName) {
-      displayName.textContent = user === 'soi' ? '소이' : user;
-    }
+  function renderAll() {
+    renderHero();
+    renderMissions();
+    renderGames();
+    renderStickers();
   }
 
   document.addEventListener('DOMContentLoaded', () => {
-    initAnimations();
+    renderAll();
+    initMissionClaim();
     initQuickStart();
-    renderStats();
+    window.addEventListener('points:changed', renderHero);
+    // 놀이 후 뒤로가기(bfcache)로 돌아와도 최신 상태로
+    window.addEventListener('pageshow', (e) => { if (e.persisted) renderAll(); });
   });
 })();

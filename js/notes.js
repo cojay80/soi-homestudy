@@ -32,7 +32,7 @@
     const arr = (sd[u] && Array.isArray(sd[u].incorrect)) ? sd[u].incorrect : [];
     // 중복 제거(질문 텍스트 기준)
     const m = new Map();
-    arr.forEach(p => m.set(p.질문 || p.question, p));
+    arr.forEach(p => m.set(`${p.질문 || p.question}|${p.이미지 || ''}`, p));
     return Array.from(m.values());
   }
 
@@ -71,6 +71,8 @@
     const wrongs = getWrongs();
     const n = wrongs.length;
     if (countLabel) countLabel.textContent = `총 ${n}문항`;
+    const totalEl = $('#total-wrongs');
+    if (totalEl) totalEl.textContent = n;
 
     if (!box) return;
     if (!n) {

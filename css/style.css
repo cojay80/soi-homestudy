@@ -552,6 +552,13 @@ body.nav-open #nav-backdrop {
     font-size: 12px;
   }
 
+  .main-header .logo a { font-size: 18px; }
+  .user-info { gap: 6px; }
+  .user-pill { padding: 5px 10px; }
+  #welcome-message { display: none !important; }
+  .btn-icon-round,
+  .mobile-menu-button { width: 42px; height: 42px; flex-basis: 42px; font-size: 19px; }
+
   .hero-main-flex {
     flex-direction: column;
     text-align: center;

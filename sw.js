@@ -1,7 +1,7 @@
 // /sw.js — 소이의 공부방 PWA 서비스 워커
 // HTML/JS는 network-first(최신 로직 우선, 오프라인일 때만 캐시로 대체),
 // CSS/이미지/아이콘은 cache-first(속도 우선, 백그라운드로 갱신).
-const CACHE_VERSION = 'soi-v1';
+const CACHE_VERSION = 'soi-v2';
 const SHELL = [
   '/',
   '/index.html',

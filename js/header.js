@@ -93,6 +93,7 @@
     paintHeader();
     setupMobileMenu();
 
+    window.addEventListener('header:loaded', paintHeader); // 헤더는 fetch로 늦게 들어오므로 로드 후 다시 그림
     window.addEventListener('user:changed', paintHeader);
     window.addEventListener('points:changed', paintHeader);
     window.addEventListener('storage', (e) => {

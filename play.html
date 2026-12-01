@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>놀이학습 - 소이의 공부방</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700;900&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/kids.css" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+
+  <!-- PWA -->
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#ff85a2" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="소이의 공부방" />
+
+  <!-- 공통 스크립트 -->
+  <script src="/js/config.js" defer></script>
+  <script src="/js/core-auth-store.js" defer></script>
+  <script src="/js/api-shim.js" defer></script>
+  <script src="/js/soi-store.js" defer></script>
+  <script src="/js/header.js" defer></script>
+  <script src="/js/load-header.js" defer></script>
+  <script src="/js/logout.js" defer></script>
+  <script src="/js/pwa.js" defer></script>
+
+  <!-- 놀이학습 -->
+  <script src="/js/kid-core.js" defer></script>
+  <script src="/js/games.js" defer></script>
+  <script src="/js/play.js" defer></script>
+</head>
+
+<body class="kids">
+  <div id="header-placeholder"></div>
+  <main class="kid-container" id="play-app" aria-live="polite"></main>
+  <button class="mute-btn" id="mute" aria-label="소리 켜기/끄기">🔈</button>
+</body>
+
+</html>
